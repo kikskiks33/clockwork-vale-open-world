@@ -2,7 +2,7 @@
 // goal and counts top-left, a map that matches the world top-right, one
 // instruction along the bottom, one contextual meter when it matters.
 
-import { WORLD, CANAL, DISTRICTS, MACHINES } from './world.js';
+import { WORLD, CANAL, DISTRICTS, MACHINES, ROUTES } from './world.js';
 
 const DISTRICT_NAMES = {
   dockside: 'Dockside', brassmarket: 'Brassmarket', millfield: 'Millfield',
@@ -21,7 +21,7 @@ export function drawHud(ctx, G, vw, vh) {
   const shortcuts = MACHINES.filter((m) => m.link && G.machines[m.id].on > 0.5).length;
 
   // title + goal, top-left
-  panel(ctx, 18, 16, 372, 118);
+  panel(ctx, 18, 16, 398, 118);
   ctx.fillStyle = '#f4ead2';
   ctx.font = '800 30px Georgia, serif';
   ctx.fillText('CLOCKWORK VALE', 38, 54);
@@ -29,10 +29,21 @@ export function drawHud(ctx, G, vw, vh) {
   ctx.fillStyle = '#e8b13a';
   ctx.fillText(`MACHINES  ${done}/21`, 38, 88);
   ctx.fillStyle = '#cfe8f2';
-  ctx.fillText(`SHORTCUTS  ${shortcuts}/7`, 212, 88);
+  ctx.fillText(`SHORTCUTS  ${shortcuts}/7`, 238, 88);
   ctx.font = '600 17px system-ui, sans-serif';
   ctx.fillStyle = '#d8cbb2';
-  ctx.fillText(`⚙ ${G.gearsCollected} gears   ·   7 districts, one canal`, 38, 116);
+  ctx.fillText(`⚙ ${G.gearsCollected} gears · rowboat F · 3 routes`, 38, 116);
+
+  // one small link label while a machine drives its shortcut, so the
+  // belt's cause and effect cannot be read as decoration
+  if (G.linkLabel) {
+    ctx.font = '800 20px system-ui, sans-serif';
+    const w = ctx.measureText(G.linkLabel).width + 44;
+    panel(ctx, vw / 2 - w / 2, 18, w, 46, 23);
+    ctx.fillStyle = '#ffd76a'; ctx.textAlign = 'center';
+    ctx.fillText(G.linkLabel, vw / 2, 49);
+    ctx.textAlign = 'left';
+  }
 
   drawMinimap(ctx, G, vw - 252, 16, 234, 158);
 
@@ -89,15 +100,21 @@ function drawMinimap(ctx, G, x, y, w, h) {
   }
   ctx.fillStyle = '#2e6a96';
   ctx.fillRect(x + 10, y + 10 + CANAL.top * sy, WORLD.w * sx, (CANAL.bottom - CANAL.top) * sy);
-  // tram loop route
-  ctx.strokeStyle = 'rgba(255,233,184,0.85)'; ctx.lineWidth = 2.5;
+  // the three routes to the clock tower, colour-coded on both maps
+  for (const route of ROUTES) {
+    ctx.strokeStyle = route.color; ctx.lineWidth = 3; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    route.pts.forEach(([px, py], i) => {
+      const mx = x + 10 + px * sx, my = y + 10 + py * sy;
+      if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
+    });
+    ctx.stroke();
+  }
+  // rowboat marker on the canal
+  ctx.fillStyle = '#7ac8f2';
   ctx.beginPath();
-  const loop = [[1310, 1520], [1310, 700], [2855, 700], [2855, 1000], [1310, 1000], [1310, 1520]];
-  loop.forEach(([px, py], i) => {
-    const mx = x + 10 + px * sx, my = y + 10 + py * sy;
-    if (i === 0) ctx.moveTo(mx, my); else ctx.lineTo(mx, my);
-  });
-  ctx.stroke();
+  ctx.arc(x + 10 + G.boat.x * sx, y + 10 + G.boat.y * sy, 4.5, 0, 6.29);
+  ctx.fill();
   // machines: gold once turning, pale before
   for (const m of MACHINES) {
     ctx.fillStyle = G.machines[m.id].on > 0.5 ? '#e8b13a' : 'rgba(244,234,210,0.8)';
@@ -143,6 +160,26 @@ function drawBigMap(ctx, G, vw, vh) {
   ctx.font = '700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('— the canal —', vw / 2, y + (CANAL.top + 118) * sy);
   ctx.textAlign = 'left';
+  for (const route of ROUTES) {
+    ctx.strokeStyle = route.color; ctx.lineWidth = 5; ctx.lineJoin = 'round';
+    ctx.setLineDash(route.id === 'canal' ? [12, 9] : []);
+    ctx.beginPath();
+    route.pts.forEach(([px, py], i) => {
+      if (i === 0) ctx.moveTo(x + px * sx, y + py * sy);
+      else ctx.lineTo(x + px * sx, y + py * sy);
+    });
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // route legend along the bottom of the map panel
+  ctx.font = '800 19px system-ui, sans-serif';
+  let lx = x + 16;
+  for (const route of ROUTES) {
+    ctx.fillStyle = route.color;
+    ctx.fillRect(lx, y + h + 14, 30, 7);
+    ctx.fillText(route.name, lx + 40, y + h + 24);
+    lx += 40 + ctx.measureText(route.name).width + 34;
+  }
   for (const m of MACHINES) {
     ctx.fillStyle = G.machines[m.id].on > 0.5 ? '#e8b13a' : '#f4ead2';
     ctx.beginPath(); ctx.arc(x + m.x * sx, y + m.y * sy, 6, 0, 6.29); ctx.fill();
@@ -153,7 +190,7 @@ function drawBigMap(ctx, G, vw, vh) {
   ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
   ctx.fillStyle = '#d8cbb2';
   ctx.font = '600 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('gold dots are turning · pale dots are waiting · M to close', vw / 2, y + h + 26);
+  ctx.fillText('gold dots are turning · pale dots are waiting · M to close', vw / 2, y + h + 62);
   ctx.textAlign = 'left';
 }
 

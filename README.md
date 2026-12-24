@@ -1,4 +1,4 @@
-# Clockwork Vale — 7 Districts, 21 Machines, 7 Shortcuts to Open
+# Clockwork Vale — 7 Districts, 21 Machines, 7 Cross-City Shortcuts, Steerable Canal Routes
 
 [![make.fun bounty](https://make.fun/badge/best-open-world-game-20261224-0000.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github)
 [![rank](https://make.fun/badge/best-open-world-game-20261224-0000/kikskiks33/clockwork-vale-open-world/rank.svg)](https://make.fun/bounty/best-open-world-game-20261224-0000?utm_source=github)
@@ -22,9 +22,14 @@ the shortcut it moves, so cause and effect share the frame.
 - **7 shortcuts** — two canal bridges, the tram loop, the ferry crossing,
   the crane lift, the Millfield zipline to Tower Heights, and the lantern
   gate. Each opens only when its machine somewhere else is turned.
-- **Vehicles** — board the tram (**F**) and ride its roof past the clock
-  tower; board the ferry and cross the canal standing on deck; stand in
-  the crane crate's shadow ring and ride the lift over the water.
+- **Vehicles** — take the **rowboat** (**F**) and steer it yourself with
+  **WASD** anywhere the canal reaches, wake trailing, under the bridges
+  toward the lighthouse; board the tram and ride its roof past the clock
+  tower; board the ferry and cross standing on deck; stand in the crane
+  crate's shadow ring and ride the lift over the water.
+- **3 routes to the clock tower**, colour-coded on the minimap and the
+  full map: the long safe west street, the fast machine bridges, and
+  the canal in the rowboat. Choosing a route is the game.
 - **One hazard** — the dock crane's bell rings before the crate sweeps the
   street; duck with **C** in its shadow or get bonked.
 - 36 gears to gather, townsfolk wandering their home streets, a minimap
@@ -32,8 +37,9 @@ the shortcut it moves, so cause and effect share the frame.
 
 ## Controls
 
-WASD / arrows walk · Shift run · **E** hold to engage a machine ·
-**F** board / leave tram, ferry, zipline · **C** duck · **M** map
+WASD / arrows walk and steer the rowboat · Shift run · **E** hold to
+engage a machine · **F** board / leave rowboat, tram, ferry, zipline ·
+**C** duck · **M** map
 
 ## Run it
 

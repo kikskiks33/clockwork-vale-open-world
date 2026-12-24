@@ -7,6 +7,7 @@
 import { WORLD, CANAL, BUILDINGS, MACHINES, BRIDGES, gearScatter, dressing } from './world.js';
 import { drawWorld } from './render.js';
 import { drawHud } from './hud.js';
+import { makeRowboat, steerRowboat } from './vehicles.js';
 import { sfx } from './audio.js';
 
 const canvas = document.getElementById('game');
@@ -43,6 +44,8 @@ function freshState() {
     npcs: makeNpcs(),
     tram: { x: 1310, y: 1000, angle: Math.PI / 2, seg: 4, u: 0 },
     ferry: { x: 620, y: 1310, dir: -1 },
+    boat: makeRowboat(),
+    linkLabel: null,
     crane: { crateX: 668, crateY: 1290, shadowY: 1560, bell: 0, phase: 0 },
     nearMachine: null,
     engage: 0,
@@ -100,16 +103,33 @@ function stageShot(name) {
     G.cam = { x: 1500, y: 1130, zoom: 0.68 };
     G.prompt = 'Hold E — engage the bridge lever';
     G.meter = { label: 'ENGAGING · BRIDGE LEVER', value: 0.42 };
+    G.linkLabel = '[E] HOLD → EAST BRIDGE LOWERING';
     G.frozen = true;
-  } else if (name === 'tram') {
+  } else if (name === 'boat') {
+    // steering the rowboat east under the open bridge, wake trailing,
+    // tram crossing overhead — a vehicle you drive, not a ride
     G.t = 21.0;
-    on('bridge-lever'); on('tram-clutch'); on('carousel'); on('lanterns');
-    G.player.riding = 'tram';
-    G.tram.x = 2080; G.tram.y = 700; G.tram.angle = 0;
-    G.player.x = 2080; G.player.y = 700;
-    G.cam = { x: 2080, y: 780, zoom: 0.82 };
-    G.prompt = 'Riding the tram · F to hop off · M for the map';
-    G.mapOpen = false;
+    on('bridge-lever'); on('tram-clutch'); on('carousel'); on('lanterns'); on('dock-pump');
+    G.player.riding = 'boat';
+    G.boat.x = 1620; G.boat.y = 1152; G.boat.angle = -0.06; G.boat.wake = 1;
+    G.player.x = 1620; G.player.y = 1146; G.player.pose = 'row'; G.player.facing = 1;
+    G.tram.x = 1310; G.tram.y = 1140; G.tram.angle = Math.PI / 2;
+    G.cam = { x: 1560, y: 1160, zoom: 0.86 };
+    G.prompt = 'Steering the rowboat · WASD row · F step ashore';
+    G.meter = { label: 'CANAL ROUTE · EAST', value: 0.55 };
+    G.frozen = true;
+  } else if (name === 'city') {
+    // the whole vale at once: seven districts, the canal, landmarks,
+    // shortcuts open and shut, three routes on the minimap
+    G.t = 64.0;
+    for (const id of ['bridge-lever', 'tram-clutch', 'carousel', 'dock-pump',
+      'windmill', 'bellows', 'sprinklers', 'lanterns', 'clock', 'ferry-winch']) on(id);
+    G.player.riding = 'boat';
+    G.boat.x = 1700; G.boat.y = 1140; G.boat.angle = 0; G.boat.wake = 0.8;
+    G.player.x = 1700; G.player.y = 1134; G.player.pose = 'row'; G.player.facing = 1;
+    G.tram.x = 1310; G.tram.y = 1140; G.tram.angle = Math.PI / 2;
+    G.cam = { x: 1700, y: 1120, zoom: 0.335 };
+    G.prompt = '7 districts · 3 routes to the clock tower · M map';
     G.frozen = true;
   } else if (name === 'crane') {
     G.t = 38.0;
@@ -157,12 +177,25 @@ function blocked(x, y) {
 
 function tryBoard() {
   const p = G.player;
+  if (p.riding === 'boat') {
+    // step ashore on whichever bank is closer
+    p.riding = null;
+    p.x = G.boat.x;
+    p.y = G.boat.y < 1140 ? CANAL.top - 52 : CANAL.bottom + 52;
+    if (blocked(p.x, p.y)) p.y = p.y < 1140 ? CANAL.bottom + 52 : CANAL.top - 52;
+    G.boat.vx = 0; G.boat.vy = 0;
+    sfx.board();
+    return;
+  }
   if (p.riding) {
     p.riding = null;
     p.y += 84;
     if (blocked(p.x, p.y)) p.y -= 168;
     sfx.board();
     return;
+  }
+  if (dist(p.x, p.y, G.boat.x, G.boat.y) < 200) {
+    p.riding = 'boat'; sfx.board(); return;
   }
   if (G.machines['tram-clutch'].on > 0.5 && dist(p.x, p.y, G.tram.x, G.tram.y) < 150) {
     p.riding = 'tram'; sfx.board(); return;
@@ -265,6 +298,8 @@ function step(now) {
     p.y = z.fy + (z.ty - z.fy) * u - Math.sin(u * Math.PI) * 60;
     p.pose = 'ride'; p.facing = z.tx >= z.fx ? 1 : -1; p.phase = G.t;
     if (u >= 1) { p.y = z.ty; G.zipline = null; }
+  } else if (p.riding === 'boat') {
+    if (dt > 0) steerRowboat(G, keys, dt);
   } else if (p.riding === 'tram') {
     p.x = G.tram.x; p.y = G.tram.y; p.pose = 'ride'; p.phase = G.t;
     p.facing = Math.cos(G.tram.angle) >= 0 ? 1 : -1;
@@ -306,6 +341,7 @@ function step(now) {
   }
   G.nearMachine = nearD < 150 && !p.riding ? near.id : null;
   if (!G.frozen) {
+    G.linkLabel = null;
     if (G.nearMachine && G.machines[near.id].target < 0.5) {
       if (keys['e']) {
         p.pose = near.kind === 'lever' ? 'pull' : 'pull';
@@ -321,6 +357,10 @@ function step(now) {
         G.meter = G.engage > 0.02 ? { label: 'ENGAGING · HOLD E', value: G.engage } : null;
       }
       G.prompt = 'Hold E — engage this machine to the city shaft';
+      G.linkLabel = near.id === 'bridge-lever' ? '[E] HOLD → EAST BRIDGE LOWERING' : null;
+    } else if (p.riding === 'boat') {
+      G.prompt = 'Steering the rowboat · WASD row · F step ashore';
+      G.meter = null; G.linkLabel = null;
     } else if (G.nearMachine) {
       G.prompt = 'This machine is turning · the belt runs to its shortcut';
       G.meter = null; G.engage = 0;
@@ -333,6 +373,9 @@ function step(now) {
     } else if (G.crane.bell && dist(p.x, p.y, 668, 1560) < 520) {
       G.prompt = 'The bell! Duck with C under the crate';
       G.meter = { label: '⚠ CRANE BELL — DUCK!', value: 0.78, danger: true };
+    } else if (dist(p.x, p.y, G.boat.x, G.boat.y) < 210) {
+      G.prompt = 'F — take the rowboat · steer it with WASD';
+      G.meter = null;
     } else if (G.machines['tram-clutch'].on > 0.5 && dist(p.x, p.y, G.tram.x, G.tram.y) < 170) {
       G.prompt = 'F — board the tram';
       G.meter = null;
@@ -363,7 +406,7 @@ function step(now) {
     const tx = p.x + p.facing * 70, ty = p.y - 90;
     G.cam.x += (tx - G.cam.x) * Math.min(1, dt * 3.2);
     G.cam.y += (ty - G.cam.y) * Math.min(1, dt * 3.2);
-    G.cam.zoom = 0.92;
+    G.cam.zoom = p.riding === 'boat' ? 0.84 : 0.92;
   }
   const halfW = vw / 2 / G.cam.zoom, halfH = vh / 2 / G.cam.zoom;
   if (!G.frozen) {

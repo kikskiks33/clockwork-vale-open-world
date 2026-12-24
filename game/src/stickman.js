@@ -56,6 +56,11 @@ export function drawStickman(ctx, x, y, o) {
   } else if (o.pose === 'duck') {
     crouch = h * 0.34;
     lean = f * h * 0.34;
+  } else if (o.pose === 'row') {
+    // seated, rocking with each stroke of the oars
+    crouch = h * 0.30;
+    lean = f * Math.sin(t * 4.6) * h * 0.17;
+    bob = Math.abs(Math.sin(t * 4.6)) * h * 0.02;
   } else if (o.pose === 'ride') {
     bob = Math.sin(t * 13) * h * 0.015;
     lean = f * h * 0.05;
@@ -118,6 +123,13 @@ export function drawStickman(ctx, x, y, o) {
     limb(ctx, shoX, shoY, shoX - f * h * 0.22, shoY + h * 0.10, headX - f * h * 0.10, headY - headR * 0.6, lw, ink);
     hand(ctx, headX + f * h * 0.08, headY - headR * 0.7, lw * 0.8, skin);
     hand(ctx, headX - f * h * 0.10, headY - headR * 0.6, lw * 0.8, skin);
+  } else if (o.pose === 'row') {
+    // both arms reaching for the oar handles, sweeping with the stroke
+    const reach = Math.sin(t * 4.6) * h * 0.12;
+    limb(ctx, shoX, shoY, shoX + f * h * 0.22 + reach, shoY + h * 0.14, shoX + f * h * 0.34 + reach, shoY + h * 0.30, lw, ink);
+    limb(ctx, shoX, shoY + 3, shoX + f * h * 0.18 + reach, shoY + h * 0.20, shoX + f * h * 0.30 + reach, shoY + h * 0.36, lw, ink);
+    hand(ctx, shoX + f * h * 0.34 + reach, shoY + h * 0.30, lw * 0.8, skin);
+    hand(ctx, shoX + f * h * 0.30 + reach, shoY + h * 0.36, lw * 0.8, skin);
   } else if (o.pose === 'ride') {
     // one hand on the rail, one waving at the districts going past
     limb(ctx, shoX, shoY, shoX + f * h * 0.26, shoY + h * 0.16, shoX + f * h * 0.34, shoY + h * 0.30, lw, ink);

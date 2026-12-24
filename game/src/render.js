@@ -4,6 +4,7 @@
 
 import { WORLD, CANAL, DISTRICTS, BUILDINGS, MACHINES, BRIDGES, STREETS } from './world.js';
 import { drawStickman } from './stickman.js';
+import { drawRowboat } from './vehicles.js';
 
 const INK = '#2b2118';
 
@@ -40,6 +41,7 @@ export function drawWorld(ctx, G, vw, vh) {
   drawBelts(ctx, G);
   for (const b of BRIDGES) drawBridge(ctx, G, b);
   drawFerry(ctx, G);
+  drawRowboat(ctx, G);
   drawTramRails(ctx, G);
 
   // painter's order: everything standing on the ground, by foot line
@@ -142,8 +144,18 @@ function drawBelts(ctx, G) {
   for (const m of MACHINES) {
     if (!m.link) continue;
     const on = G.machines[m.id].on;
+    // the bridge lever's belt is the cover's dominant diagonal: a wide
+    // gold underlay so lever -> canal -> gear -> deck reads in one frame
+    if (m.id === 'bridge-lever') {
+      ctx.strokeStyle = 'rgba(255,205,92,0.75)';
+      ctx.lineWidth = 24; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(m.x, m.y - 46);
+      ctx.quadraticCurveTo((m.x + m.tx) / 2, Math.min(m.y, m.ty) - 90, m.tx, m.ty - 30);
+      ctx.stroke();
+    }
     ctx.strokeStyle = on > 0.05 ? '#3a2c1e' : 'rgba(58,44,30,0.35)';
-    ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.lineWidth = m.id === 'bridge-lever' ? 14 : 9; ctx.lineCap = 'round';
     ctx.setLineDash([20, 15]);
     ctx.lineDashOffset = -G.t * (on > 0.05 ? 130 : 0);
     ctx.beginPath();
@@ -340,6 +352,26 @@ function drawBuilding(ctx, G, b) {
   rr(ctx, x + w / 2 - 19, y + d - 58, 38, 58, 9); ctx.fill();
 
   if (kind === 'tower') drawClockTower(ctx, G, b);
+  else if (kind === 'lighthouse') {
+    // red-and-cream bands and a lamp room — the east horizon marker
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i % 2 ? '#c44a3a' : '#f0e6d2';
+      const bw = w * (1 - i * 0.09);
+      ctx.fillRect(x + (w - bw) / 2, y + d - h + i * h / 5, bw, h / 5);
+    }
+    ctx.fillStyle = '#33404e';
+    ctx.fillRect(x + w * 0.28, y + d - h - 64, w * 0.44, 64);
+    ctx.fillStyle = '#ffe89a';
+    ctx.beginPath(); ctx.arc(x + w / 2, y + d - h - 32, 19, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#c44a3a';
+    ctx.beginPath();
+    ctx.moveTo(x + w * 0.18, y + d - h - 64); ctx.lineTo(x + w / 2, y + d - h - 122);
+    ctx.lineTo(x + w * 0.82, y + d - h - 64); ctx.closePath(); ctx.fill();
+    const beam = ctx.createRadialGradient(x + w / 2, y + d - h - 32, 8, x + w / 2, y + d - h - 32, 330);
+    beam.addColorStop(0, 'rgba(255,232,154,0.34)'); beam.addColorStop(1, 'rgba(255,232,154,0)');
+    ctx.fillStyle = beam;
+    ctx.beginPath(); ctx.arc(x + w / 2, y + d - h - 32, 330, 0, 6.29); ctx.fill();
+  }
   else if (kind === 'foundry') {
     for (const cx of [x + w * 0.24, x + w * 0.72]) {
       ctx.fillStyle = '#5c4a42'; ctx.fillRect(cx - 17, y + d - h - 118, 34, 104);

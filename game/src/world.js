@@ -62,6 +62,9 @@ export const BUILDINGS = [
   { x: 1820, y: 300, w: 220, d: 140, h: 140, kind: 'house', c: '#94a4c0' },
   { x: 2220, y: 420, w: 200, d: 130, h: 120, kind: 'house', c: '#8494b4' },
   { x: 2260, y: 760, w: 180, d: 120, h: 100, kind: 'shop', c: '#9cacc8' },
+  // Canal lighthouse on the north-east bank — the horizon marker you
+  // steer the rowboat by, visible from the spawn bridge on a clear dusk
+  { x: 3130, y: 800, w: 120, d: 120, h: 380, kind: 'lighthouse', c: '#e8e0d0' },
 ];
 
 // The 21 machines. kind drives the drawing; `link` machines drive a
@@ -110,6 +113,18 @@ export const STREETS = [
   [[200, 1760], [3200, 1760]], [[200, 700], [3200, 700]],
   [[330, 980], [330, 1300]], [[2855, 980], [2855, 1300]],
   [[430, 1440], [1310, 1440]], [[1660, 1420], [2380, 1420]],
+];
+
+// Three ways to the clock tower, drawn on both maps so route choice is
+// the game: the long safe street west, the fast machine bridges, and
+// the canal itself in the rowboat you steer.
+export const ROUTES = [
+  { id: 'safe', name: 'SAFE · west street', color: '#9ad8a8',
+    pts: [[1310, 1520], [620, 1520], [620, 1300], [620, 1000], [330, 980], [330, 700], [2055, 700], [2055, 920]] },
+  { id: 'fast', name: 'FAST · machine bridges', color: '#ffd76a',
+    pts: [[1310, 1520], [1310, 1140], [1310, 700], [2055, 700], [2055, 920]] },
+  { id: 'canal', name: 'CANAL · steer the rowboat', color: '#7ac8f2',
+    pts: [[980, 1186], [1700, 1140], [2380, 1140], [2380, 1000], [2055, 920]] },
 ];
 
 // Scattered gears to pick up on the way — small reward for wandering.
